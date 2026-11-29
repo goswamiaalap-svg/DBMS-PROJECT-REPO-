@@ -21,12 +21,36 @@ DB_CONFIG = {
     "autocommit": False
 }
 
+# ============================================================================
+# DATABASE CONNECTION POOLING (Reusable across serverless invocations)
+# ============================================================================
+_pool = None
+
 def get_db_connection():
-    """Returns a new MySQL database connection."""
+    """Returns a connection from a module-level reused MySQL connection pool."""
+    global _pool
     cfg = dict(DB_CONFIG)
     if cfg["port"] != 3306 or "tidbcloud.com" in cfg["host"]:
         cfg["ssl_verify_cert"] = False
         cfg["ssl_disabled"] = False
+    
+    for attempt in range(2):
+        try:
+            if _pool is None:
+                _pool = mysql.connector.pooling.MySQLConnectionPool(
+                    pool_name="jklu_gym_pool",
+                    pool_size=5,
+                    pool_reset_session=True,
+                    connection_timeout=8,
+                    **cfg
+                )
+            conn = _pool.get_connection()
+            if conn.is_connected():
+                return conn
+        except Error as err:
+            _pool = None
+            if attempt == 1:
+                raise err
     return mysql.connector.connect(**cfg)
 
 def serialize_row(val):
@@ -939,128 +963,196 @@ def add_maintenance_record():
 # ============================================================================
 # API ROUTES: REPORTS
 # ============================================================================
+REPORT_QUERIES = {
+    "uninducted-per-coach": """
+        SELECT 
+            c.Coach_ID,
+            cp.Name AS coach_name,
+            COUNT(m.Member_ID) AS uninducted_count,
+            COALESCE(GROUP_CONCAT(CONCAT(mp.Name, ' (', m.Enrollment_No, ')') SEPARATOR ', '), 'None') AS member_names
+        FROM COACH c
+        JOIN PERSON cp ON c.Coach_ID = cp.Person_ID
+        JOIN MEMBER m ON c.Coach_ID = m.Coach_ID
+        JOIN PERSON mp ON m.Member_ID = mp.Person_ID
+        LEFT JOIN INDUCTION i ON m.Member_ID = i.Member_ID AND i.Status = 'Completed'
+        WHERE i.Induction_ID IS NULL
+        GROUP BY c.Coach_ID, cp.Name
+    """,
+    "plans-per-member": """
+        SELECT 
+            m.Member_ID,
+            p.Name AS member_name,
+            m.Enrollment_No,
+            wp.Plan_ID,
+            wp.Plan_Name,
+            wp.Target_Level,
+            wp.Duration_Weeks,
+            wp.Workout_Frequency,
+            mwp.Start_Date,
+            cp.Name AS designer_coach
+        FROM MEMBER_WORKOUT_PLAN mwp
+        JOIN MEMBER m ON mwp.Member_ID = m.Member_ID
+        JOIN PERSON p ON m.Member_ID = p.Person_ID
+        JOIN WORKOUT_PLAN wp ON mwp.Plan_ID = wp.Plan_ID
+        JOIN COACH c ON wp.Coach_ID = c.Coach_ID
+        JOIN PERSON cp ON c.Coach_ID = cp.Person_ID
+        ORDER BY m.Member_ID, mwp.Start_Date DESC
+    """,
+    "bmi-trend": """
+        SELECT 
+            DATE_FORMAT(Record_Date, '%Y-%m') AS month,
+            ROUND(AVG(Weight / (Height * Height)), 2) AS average_bmi,
+            ROUND(MIN(Weight / (Height * Height)), 2) AS min_bmi,
+            ROUND(MAX(Weight / (Height * Height)), 2) AS max_bmi,
+            COUNT(*) AS records_recorded
+        FROM FITNESS_RECORD
+        GROUP BY DATE_FORMAT(Record_Date, '%Y-%m')
+        ORDER BY month ASC
+    """,
+    "monthly-attendance": """
+        SELECT 
+            DATE_FORMAT(Attendance_Date, '%Y-%m') AS attendance_month,
+            COUNT(DISTINCT Attendance_Date) AS gym_operating_days,
+            COUNT(Attendance_ID) AS total_checkins,
+            COUNT(DISTINCT Member_ID) AS unique_active_members
+        FROM ATTENDANCE
+        GROUP BY DATE_FORMAT(Attendance_Date, '%Y-%m')
+        ORDER BY attendance_month DESC
+    """,
+    "most-used-equipment": """
+        SELECT 
+            e.Equipment_ID,
+            e.Equipment_Name,
+            e.Location,
+            e.Condition_Status,
+            COUNT(u.Usage_ID) AS total_sessions,
+            COALESCE(SUM(TIMESTAMPDIFF(MINUTE, 
+                CAST(CONCAT(u.Usage_Date, ' ', u.Start_Time) AS DATETIME), 
+                CAST(CONCAT(u.Usage_Date, ' ', u.End_Time) AS DATETIME)
+            )), 0) AS total_duration_minutes
+        FROM EQUIPMENT e
+        LEFT JOIN EQUIPMENT_USAGE u ON e.Equipment_ID = u.Equipment_ID
+        GROUP BY e.Equipment_ID, e.Equipment_Name, e.Location, e.Condition_Status
+        ORDER BY total_sessions DESC, total_duration_minutes DESC
+    """,
+    "equipment-due-maintenance": """
+        SELECT 
+            e.Equipment_ID,
+            e.Equipment_Name,
+            e.Location,
+            e.Condition_Status,
+            MAX(m.Maintenance_Date) AS last_serviced_on,
+            COALESCE(DATEDIFF(CURDATE(), MAX(m.Maintenance_Date)), 999) AS days_since_last_service
+        FROM EQUIPMENT e
+        LEFT JOIN MAINTENANCE_RECORD m ON e.Equipment_ID = m.Equipment_ID
+        GROUP BY e.Equipment_ID, e.Equipment_Name, e.Location, e.Condition_Status
+        HAVING e.Condition_Status IN ('Needs Service', 'Under Maintenance')
+            OR MAX(m.Maintenance_Date) IS NULL
+            OR DATEDIFF(CURDATE(), MAX(m.Maintenance_Date)) > 60
+        ORDER BY days_since_last_service DESC
+    """,
+    "coaches-by-specialization": """
+        SELECT 
+            cs.Specialization,
+            COUNT(c.Coach_ID) AS coach_count,
+            GROUP_CONCAT(p.Name SEPARATOR ', ') AS coaches
+        FROM COACH_SPECIALIZATION cs
+        JOIN COACH c ON cs.Coach_ID = c.Coach_ID
+        JOIN PERSON p ON c.Coach_ID = p.Person_ID
+        GROUP BY cs.Specialization
+        ORDER BY cs.Specialization ASC
+    """
+}
+
+# In-memory cache for reports (TTL: 60s)
+_reports_cache = {}
+_cache_ttl = 60
+
 @app.route("/api/reports/<report_type>", methods=["GET"])
 def get_reports(report_type):
+    now = datetime.datetime.now().timestamp()
+    if report_type in _reports_cache:
+        cached_data, cached_time = _reports_cache[report_type]
+        if now - cached_time < _cache_ttl:
+            response = jsonify({
+                "success": True,
+                "report": report_type,
+                "sql": REPORT_QUERIES.get(report_type, "").strip(),
+                "data": cached_data,
+                "cached": True
+            })
+            response.headers["Cache-Control"] = "public, s-maxage=60, stale-while-revalidate=120"
+            return response, 200
+
+    query = REPORT_QUERIES.get(report_type)
+    if not query:
+        return jsonify({"success": False, "error": f"Unknown report type: {report_type}"}), 404
+
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
-
-        if report_type == "uninducted-per-coach":
-            cursor.execute("""
-                SELECT 
-                    c.Coach_ID,
-                    cp.Name AS coach_name,
-                    COUNT(m.Member_ID) AS uninducted_count,
-                    COALESCE(GROUP_CONCAT(CONCAT(mp.Name, ' (', m.Enrollment_No, ')') SEPARATOR ', '), 'None') AS member_names
-                FROM COACH c
-                JOIN PERSON cp ON c.Coach_ID = cp.Person_ID
-                JOIN MEMBER m ON c.Coach_ID = m.Coach_ID
-                LEFT JOIN INDUCTION i ON m.Member_ID = i.Member_ID AND i.Status = 'Completed'
-                WHERE i.Induction_ID IS NULL
-                GROUP BY c.Coach_ID, cp.Name
-            """)
-        elif report_type == "plans-per-member":
-            cursor.execute("""
-                SELECT 
-                    m.Member_ID,
-                    p.Name AS member_name,
-                    m.Enrollment_No,
-                    wp.Plan_ID,
-                    wp.Plan_Name,
-                    wp.Target_Level,
-                    wp.Duration_Weeks,
-                    wp.Workout_Frequency,
-                    mwp.Start_Date,
-                    cp.Name AS designer_coach
-                FROM MEMBER_WORKOUT_PLAN mwp
-                JOIN MEMBER m ON mwp.Member_ID = m.Member_ID
-                JOIN PERSON p ON m.Member_ID = p.Person_ID
-                JOIN WORKOUT_PLAN wp ON mwp.Plan_ID = wp.Plan_ID
-                JOIN COACH c ON wp.Coach_ID = c.Coach_ID
-                JOIN PERSON cp ON c.Coach_ID = cp.Person_ID
-                ORDER BY m.Member_ID, mwp.Start_Date DESC
-            """)
-        elif report_type == "bmi-trend":
-            cursor.execute("""
-                SELECT 
-                    DATE_FORMAT(Record_Date, '%Y-%m') AS month,
-                    ROUND(AVG(Weight / (Height * Height)), 2) AS average_bmi,
-                    ROUND(MIN(Weight / (Height * Height)), 2) AS min_bmi,
-                    ROUND(MAX(Weight / (Height * Height)), 2) AS max_bmi,
-                    COUNT(*) AS records_recorded
-                FROM FITNESS_RECORD
-                GROUP BY DATE_FORMAT(Record_Date, '%Y-%m')
-                ORDER BY month ASC
-            """)
-        elif report_type == "monthly-attendance":
-            cursor.execute("""
-                SELECT 
-                    DATE_FORMAT(Attendance_Date, '%Y-%m') AS attendance_month,
-                    COUNT(DISTINCT Attendance_Date) AS gym_operating_days,
-                    COUNT(Attendance_ID) AS total_checkins,
-                    COUNT(DISTINCT Member_ID) AS unique_active_members
-                FROM ATTENDANCE
-                GROUP BY DATE_FORMAT(Attendance_Date, '%Y-%m')
-                ORDER BY attendance_month DESC
-            """)
-        elif report_type == "most-used-equipment":
-            cursor.execute("""
-                SELECT 
-                    e.Equipment_ID,
-                    e.Equipment_Name,
-                    e.Location,
-                    e.Condition_Status,
-                    COUNT(u.Usage_ID) AS total_sessions,
-                    COALESCE(SUM(TIMESTAMPDIFF(MINUTE, 
-                        CAST(CONCAT(u.Usage_Date, ' ', u.Start_Time) AS DATETIME), 
-                        CAST(CONCAT(u.Usage_Date, ' ', u.End_Time) AS DATETIME)
-                    )), 0) AS total_duration_minutes
-                FROM EQUIPMENT e
-                LEFT JOIN EQUIPMENT_USAGE u ON e.Equipment_ID = u.Equipment_ID
-                GROUP BY e.Equipment_ID, e.Equipment_Name, e.Location, e.Condition_Status
-                ORDER BY total_sessions DESC, total_duration_minutes DESC
-            """)
-        elif report_type == "equipment-due-maintenance":
-            cursor.execute("""
-                SELECT 
-                    e.Equipment_ID,
-                    e.Equipment_Name,
-                    e.Location,
-                    e.Condition_Status,
-                    MAX(m.Maintenance_Date) AS last_serviced_on,
-                    COALESCE(DATEDIFF(CURDATE(), MAX(m.Maintenance_Date)), 999) AS days_since_last_service
-                FROM EQUIPMENT e
-                LEFT JOIN MAINTENANCE_RECORD m ON e.Equipment_ID = m.Equipment_ID
-                GROUP BY e.Equipment_ID, e.Equipment_Name, e.Location, e.Condition_Status
-                HAVING e.Condition_Status IN ('Needs Service', 'Under Maintenance')
-                    OR MAX(m.Maintenance_Date) IS NULL
-                    OR DATEDIFF(CURDATE(), MAX(m.Maintenance_Date)) > 60
-                ORDER BY days_since_last_service DESC
-            """)
-        elif report_type == "coaches-by-specialization":
-            cursor.execute("""
-                SELECT 
-                    cs.Specialization,
-                    COUNT(c.Coach_ID) AS coach_count,
-                    GROUP_CONCAT(p.Name SEPARATOR ', ') AS coaches
-                FROM COACH_SPECIALIZATION cs
-                JOIN COACH c ON cs.Coach_ID = c.Coach_ID
-                JOIN PERSON p ON c.Coach_ID = p.Person_ID
-                GROUP BY cs.Specialization
-                ORDER BY cs.Specialization ASC
-            """)
-        else:
-            cursor.close()
-            conn.close()
-            return jsonify({"success": False, "error": f"Unknown report type: {report_type}"}), 404
-
+        cursor.execute(query)
         data = format_cursor_data(cursor)
         cursor.close()
         conn.close()
-        return jsonify({"success": True, "report": report_type, "data": data}), 200
+
+        _reports_cache[report_type] = (data, now)
+        response = jsonify({
+            "success": True,
+            "report": report_type,
+            "sql": query.strip(),
+            "data": data,
+            "cached": False
+        })
+        response.headers["Cache-Control"] = "public, s-maxage=60, stale-while-revalidate=120"
+        return response, 200
 
     except Error as e:
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": str(e), "sql": query.strip()}), 500
+
+# ============================================================================
+# SAFE SQL RUNNER API (/api/sql/execute)
+# ============================================================================
+@app.route("/api/sql/execute", methods=["POST"])
+def execute_custom_sql():
+    req_data = request.get_json(silent=True) or {}
+    raw_query = req_data.get("query", "").strip()
+
+    if not raw_query:
+        return jsonify({"success": False, "error": "Query cannot be empty."}), 400
+
+    # Safety checks: single SELECT statement only
+    statements = [s.strip() for s in raw_query.split(";") if s.strip()]
+    if len(statements) != 1:
+        return jsonify({"success": False, "error": "Only a single SQL statement is allowed."}), 400
+
+    cleaned_query = statements[0]
+    first_word = cleaned_query.split()[0].upper() if cleaned_query.split() else ""
+    if first_word not in ("SELECT", "SHOW", "DESCRIBE", "EXPLAIN"):
+        return jsonify({"success": False, "error": f"Forbidden statement type '{first_word}'. Only read-only queries are permitted."}), 403
+
+    # Enforce safe upper limit
+    if "LIMIT" not in cleaned_query.upper():
+        cleaned_query += " LIMIT 200"
+
+    t0 = datetime.datetime.now()
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(cleaned_query)
+        data = format_cursor_data(cursor)
+        cursor.close()
+        conn.close()
+
+        duration_ms = int((datetime.datetime.now() - t0).total_seconds() * 1000)
+        return jsonify({
+            "success": True,
+            "data": data,
+            "row_count": len(data),
+            "execution_time_ms": duration_ms
+        }), 200
+    except Error as e:
+        return jsonify({"success": False, "error": str(e)}), 400
 
 if __name__ == "__main__":
     port = int(os.environ.get("FLASK_PORT", 5000))

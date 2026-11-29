@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JKLU Gym - Analytical SQL Reports & Query Catalog</title>
+    <!-- Combined Google Fonts: Plus Jakarta Sans (600, 700), Inter (400, 500, 600), JetBrains Mono (400) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="css/style.css">
@@ -12,52 +17,94 @@
     <div id="navbar-placeholder"></div>
 
     <main class="container-fluid px-4 py-4">
+        <!-- Header -->
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
             <div>
-                <h3 class="fw-bold mb-1 text-white"><i class="bi bi-graph-up text-danger me-2"></i>Executive SQL Reports & Analytics</h3>
-                <p class="text-muted mb-0 small">Direct execution of ER-modeled multi-table relational queries defined in <code>queries.sql</code>.</p>
+                <h1 class="page-title mb-1">Executive SQL Reports & Analytics</h1>
+                <p class="text-muted mb-0">Direct execution of ER-modeled multi-table relational queries defined in <code>queries.sql</code>.</p>
             </div>
         </div>
 
-        <!-- Report Tabs Navigation -->
+        <!-- Segmented Report Tabs Navigation -->
         <div class="jklu-card p-2 mb-4">
-            <div class="d-flex flex-wrap gap-1">
-                <button class="btn btn-sm btn-outline-light active" data-report-type="uninducted-per-coach">
+            <div class="report-tabs-wrapper">
+                <button class="report-tab-btn active" data-report-type="uninducted-per-coach">
                     <i class="bi bi-person-x me-1"></i> Uninducted Per Coach
                 </button>
-                <button class="btn btn-sm btn-outline-light" data-report-type="plans-per-member">
+                <button class="report-tab-btn" data-report-type="plans-per-member">
                     <i class="bi bi-clipboard2-check me-1"></i> Plans Per Member
                 </button>
-                <button class="btn btn-sm btn-outline-light" data-report-type="bmi-trend">
+                <button class="report-tab-btn" data-report-type="bmi-trend">
                     <i class="bi bi-activity me-1"></i> Monthly BMI Trend
                 </button>
-                <button class="btn btn-sm btn-outline-light" data-report-type="monthly-attendance">
+                <button class="report-tab-btn" data-report-type="monthly-attendance">
                     <i class="bi bi-calendar3 me-1"></i> Monthly Attendance
                 </button>
-                <button class="btn btn-sm btn-outline-light" data-report-type="most-used-equipment">
+                <button class="report-tab-btn" data-report-type="most-used-equipment">
                     <i class="bi bi-trophy me-1"></i> Most Used Equipment
                 </button>
-                <button class="btn btn-sm btn-outline-light" data-report-type="equipment-due-maintenance">
+                <button class="report-tab-btn" data-report-type="equipment-due-maintenance">
                     <i class="bi bi-exclamation-triangle me-1"></i> Maintenance Due
                 </button>
-                <button class="btn btn-sm btn-outline-light" data-report-type="coaches-by-specialization">
+                <button class="report-tab-btn" data-report-type="coaches-by-specialization">
                     <i class="bi bi-award me-1"></i> Coaches By Specialization
                 </button>
             </div>
         </div>
 
         <!-- Active Report Display Card -->
-        <div class="jklu-card overflow-hidden">
-            <div class="p-3 border-bottom border-secondary bg-dark-subtle">
-                <h5 class="fw-bold text-white mb-1" id="report-title">Loading Report...</h5>
-                <p class="small text-muted mb-0" id="report-desc"></p>
+        <div class="jklu-card p-0 overflow-hidden mb-4">
+            <!-- Header with actions & result chips -->
+            <div class="p-4 border-bottom border-light d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h2 class="section-title mb-1" id="report-title">Loading Report...</h2>
+                    <p class="text-muted small mb-0" id="report-desc"></p>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge badge-secondary d-none" id="result-chip">0 rows</span>
+                    <button class="btn btn-sm btn-outline-secondary" id="btn-view-sql" type="button" data-bs-toggle="collapse" data-bs-target="#sql-collapse">
+                        <i class="bi bi-code-slash me-1"></i> View SQL
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" id="btn-export-csv">
+                        <i class="bi bi-download me-1"></i> Export CSV
+                    </button>
+                </div>
             </div>
-            <div class="table-responsive">
-                <table class="table table-dark-custom align-middle">
+
+            <!-- Collapsible View SQL Panel -->
+            <div class="collapse p-4 border-bottom border-light bg-light" id="sql-collapse">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small fw-semibold text-muted">SQL Statement (queries.sql)</span>
+                    <button class="btn btn-xs btn-outline-secondary py-1 px-2" id="btn-copy-sql">
+                        <i class="bi bi-clipboard me-1"></i> Copy SQL
+                    </button>
+                </div>
+                <div class="sql-accordion-box">
+                    <pre class="m-0" id="sql-code-display">-- SQL will appear here</pre>
+                </div>
+            </div>
+
+            <!-- Error Banner (if query fails) -->
+            <div id="error-container" class="p-4 d-none">
+                <div class="alert alert-danger d-flex align-items-center justify-content-between m-0 rounded-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                        <div>
+                            <div class="fw-semibold" id="error-title">Query Execution Failed</div>
+                            <div class="small text-muted" id="error-message"></div>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-danger px-3" id="btn-retry">
+                        <i class="bi bi-arrow-clockwise me-1"></i> Retry
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table Container -->
+            <div class="table-responsive" id="table-container">
+                <table class="table-data-clean">
                     <thead id="report-thead"></thead>
-                    <tbody id="report-tbody">
-                        <tr><td colspan="6" class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Loading query results...</td></tr>
-                    </tbody>
+                    <tbody id="report-tbody"></tbody>
                 </table>
             </div>
         </div>

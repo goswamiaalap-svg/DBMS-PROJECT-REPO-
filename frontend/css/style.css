@@ -1,5 +1,6 @@
 /* ==========================================================================
    JKLU CAMPUS GYM MANAGEMENT SYSTEM - DESIGN SYSTEM
+   Fonts: Headings "Plus Jakarta Sans" (600, 700), Body "Inter" (400, 500, 600), Code "JetBrains Mono" (400)
    Palette: Whitish, Clean, Calm
    Page Background: #FAFAF8 (warm off-white)
    Cards & Surfaces: #FFFFFF with 1px border #E7E5E4 and shadow-sm
@@ -8,6 +9,10 @@
    ========================================================================== */
 
 :root {
+    --font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
     --bg-body: #FAFAF8;
     --surface-card: #FFFFFF;
     --border-subtle: #E7E5E4;
@@ -34,28 +39,61 @@
 body {
     background-color: var(--bg-body) !important;
     color: var(--text-primary) !important;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    font-family: var(--font-body) !important;
     font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
     min-height: 100vh;
+    margin: 0;
+    padding: 0;
+}
+
+/* Tabular Numbers for numeric alignment */
+.tabular-nums, td, .kpi-value, .badge, [data-numeric] {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Centered layout container aligned to 1200px max-width */
+.site-container, main.container-fluid {
+    width: 100%;
+    max-width: 1200px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 20px !important;
+    padding-right: 20px !important;
 }
 
 /* Typography Hierarchy */
 h1, h2, h3, .page-title {
-    font-size: 24px !important;
-    font-weight: 600 !important;
+    font-family: var(--font-heading) !important;
+    font-size: 28px !important;
+    font-weight: 700 !important;
     color: var(--text-primary) !important;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
 }
 
 h4, h5, h6, .section-title, .card-title-head {
-    font-size: 16px !important;
+    font-family: var(--font-heading) !important;
+    font-size: 18px !important;
     font-weight: 600 !important;
     color: var(--text-primary) !important;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
 }
 
 p, span, div, td, th, input, select, textarea, button {
     font-size: 14px;
+}
+
+small, .small, .text-xs {
+    font-size: 12px !important;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+code, pre, .font-mono, .sql-code {
+    font-family: var(--font-mono) !important;
+    font-size: 13px !important;
 }
 
 /* Top Navigation Bar: Sticky, Clean White */
@@ -63,12 +101,13 @@ p, span, div, td, th, input, select, textarea, button {
     background: #FFFFFF !important;
     border-bottom: 1px solid var(--border-subtle) !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
-    padding: 0.75rem 1.5rem !important;
+    padding: 0.65rem 0 !important;
 }
 
 .navbar-brand-badge {
     background: var(--accent-emerald) !important;
     color: #FFFFFF !important;
+    font-family: var(--font-heading) !important;
     font-weight: 700 !important;
     font-size: 0.85rem !important;
     padding: 4px 8px !important;
@@ -78,17 +117,28 @@ p, span, div, td, th, input, select, textarea, button {
 
 .navbar-brand {
     color: var(--text-primary) !important;
-    font-weight: 600 !important;
-    font-size: 16px !important;
+    font-family: var(--font-heading) !important;
+    font-weight: 700 !important;
+    font-size: 17px !important;
+    letter-spacing: -0.01em;
+}
+
+.brand-text {
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.05em;
 }
 
 .nav-link {
     color: var(--text-muted) !important;
+    font-family: var(--font-body) !important;
     font-weight: 500 !important;
     font-size: 14px !important;
-    padding: 0.5rem 0.85rem !important;
+    padding: 0.45rem 0.85rem !important;
     border-radius: 8px !important;
     transition: all 0.15s ease-in-out !important;
+    white-space: nowrap;
 }
 
 .nav-link:hover {
@@ -129,6 +179,7 @@ p, span, div, td, th, input, select, textarea, button {
 }
 
 .kpi-value {
+    font-family: var(--font-heading) !important;
     font-size: 28px !important;
     font-weight: 700 !important;
     line-height: 1.1;
@@ -136,42 +187,111 @@ p, span, div, td, th, input, select, textarea, button {
 }
 
 .kpi-label {
-    font-size: 13px !important;
+    font-size: 12px !important;
     text-transform: uppercase !important;
-    letter-spacing: 0.04em !important;
+    letter-spacing: 0.05em !important;
     color: var(--text-muted) !important;
     font-weight: 600 !important;
     margin-bottom: 6px !important;
 }
 
-/* Tables */
-.table-dark-custom, .table {
-    color: var(--text-primary) !important;
-    background: transparent !important;
-    border-color: var(--border-subtle) !important;
+/* Segmented Control / Horizontal Scrollable Report Tabs */
+.report-tabs-wrapper {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
 }
 
-.table-dark-custom th, .table th {
+.report-tab-btn {
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-subtle);
+    background: #FFFFFF;
+    color: var(--text-muted);
+    white-space: nowrap;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+}
+
+.report-tab-btn:hover {
+    border-color: var(--border-hover);
+    color: var(--text-primary);
+    background: #F5F5F4;
+}
+
+.report-tab-btn.active {
+    background: var(--accent-emerald-tint) !important;
+    border-color: var(--accent-emerald) !important;
+    color: var(--accent-emerald) !important;
+    font-weight: 600 !important;
+}
+
+/* Shimmering Table Skeleton Loader */
+@keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+.skeleton-row td {
+    padding: 16px 14px !important;
+}
+
+.skeleton-box {
+    height: 14px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #F5F5F4 25%, #E7E5E4 50%, #F5F5F4 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+}
+
+/* Clean Data Table: Sticky Header, Subtle Zebra, Hover Highlight */
+.table-data-clean {
+    width: 100%;
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table-data-clean th {
+    position: sticky;
+    top: 0;
     background-color: #F5F5F4 !important;
     color: var(--text-muted) !important;
     font-weight: 600 !important;
-    font-size: 13px !important;
+    font-size: 12px !important;
     text-transform: uppercase !important;
     letter-spacing: 0.04em !important;
     border-bottom: 1px solid var(--border-subtle) !important;
-    padding: 0.75rem 1rem !important;
+    padding: 10px 14px !important;
+    white-space: nowrap;
+    z-index: 2;
 }
 
-.table-dark-custom td, .table td {
-    background-color: #FFFFFF !important;
+.table-data-clean td {
+    background-color: #FFFFFF;
     color: var(--text-primary) !important;
-    padding: 0.85rem 1rem !important;
+    padding: 12px 14px !important;
     border-bottom: 1px solid var(--border-subtle) !important;
     vertical-align: middle !important;
 }
 
-.table-dark-custom tbody tr:hover td, .table tbody tr:hover td {
-    background-color: #FAFAF9 !important;
+.table-data-clean tbody tr:nth-child(even) td {
+    background-color: #FAFAF8;
+}
+
+.table-data-clean tbody tr:hover td {
+    background-color: #F2FDF7 !important;
+}
+
+/* Right-align numbers */
+.num-col, td[data-type="number"], th[data-type="number"] {
+    text-align: right !important;
 }
 
 /* Forms & Inputs: 8px radius, border #E7E5E4 */
@@ -204,6 +324,7 @@ p, span, div, td, th, input, select, textarea, button {
     border: 1px solid #A7F3D0 !important;
     font-weight: 500 !important;
     border-radius: 6px !important;
+    padding: 4px 8px !important;
 }
 
 .badge-warning, .badge.bg-warning {
@@ -212,6 +333,7 @@ p, span, div, td, th, input, select, textarea, button {
     border: 1px solid #FDE68A !important;
     font-weight: 500 !important;
     border-radius: 6px !important;
+    padding: 4px 8px !important;
 }
 
 .badge-danger, .badge.bg-danger {
@@ -220,6 +342,7 @@ p, span, div, td, th, input, select, textarea, button {
     border: 1px solid #FECACA !important;
     font-weight: 500 !important;
     border-radius: 6px !important;
+    padding: 4px 8px !important;
 }
 
 .badge-info, .badge.bg-info {
@@ -228,6 +351,7 @@ p, span, div, td, th, input, select, textarea, button {
     border: 1px solid #FED7AA !important;
     font-weight: 500 !important;
     border-radius: 6px !important;
+    padding: 4px 8px !important;
 }
 
 .badge-secondary, .badge.bg-secondary {
@@ -236,6 +360,7 @@ p, span, div, td, th, input, select, textarea, button {
     border: 1px solid var(--border-subtle) !important;
     font-weight: 500 !important;
     border-radius: 6px !important;
+    padding: 4px 8px !important;
 }
 
 /* Buttons */
@@ -243,6 +368,7 @@ p, span, div, td, th, input, select, textarea, button {
     background-color: var(--accent-emerald) !important;
     border-color: var(--accent-emerald) !important;
     color: #FFFFFF !important;
+    font-family: var(--font-body) !important;
     font-weight: 500 !important;
     border-radius: 8px !important;
     transition: background-color 0.15s ease;
@@ -257,6 +383,7 @@ p, span, div, td, th, input, select, textarea, button {
     border-color: var(--border-subtle) !important;
     color: var(--text-muted) !important;
     border-radius: 8px !important;
+    background: #FFFFFF !important;
 }
 
 .btn-outline-secondary:hover {
@@ -264,23 +391,23 @@ p, span, div, td, th, input, select, textarea, button {
     color: var(--text-primary) !important;
 }
 
-/* Modals */
-.modal-content {
-    background-color: #FFFFFF !important;
-    border: 1px solid var(--border-subtle) !important;
-    border-radius: 12px !important;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1) !important;
+/* View SQL Accordion Box */
+.sql-accordion-box {
+    background: #1C1917;
+    color: #F5F5F4;
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    overflow-x: auto;
+    position: relative;
+    border: 1px solid #292524;
 }
 
-.modal-header, .modal-footer {
-    border-color: var(--border-subtle) !important;
-}
-
-/* Text overrides */
-.text-white {
-    color: var(--text-primary) !important;
-}
-
-.text-muted {
-    color: var(--text-muted) !important;
+/* Responsive adjustments */
+@media (max-width: 900px) {
+    .site-container, main.container-fluid {
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+    }
 }
