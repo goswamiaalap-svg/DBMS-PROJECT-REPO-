@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JKLU Gym - Equipment & Usage Tracking</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="navbar-placeholder"></div>
+
+    <main class="container-fluid px-4 py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div>
+                <h3 class="fw-bold mb-1 text-white"><i class="bi bi-hdd-rack text-danger me-2"></i>Gym Machinery & Usage Tracking</h3>
+                <p class="text-muted mb-0 small">Operational conditions and session durations derived dynamically via View <code>v_equipment_usage_duration</code>.</p>
+            </div>
+        </div>
+
+        <!-- Equipment Inventory Status Cards -->
+        <h5 class="fw-bold text-white mb-3"><i class="bi bi-grid-3x3-gap me-2"></i>Gym Floor Inventory & Condition</h5>
+        <div class="row g-3 mb-4" id="equipment-grid">
+            <div class="col-12 text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div>Loading machinery...</div>
+        </div>
+
+        <!-- Log Usage Form & View Table -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-4">
+                <div class="jklu-card p-3 h-100">
+                    <div class="card-title-head">
+                        <span><i class="bi bi-stopwatch text-danger me-2"></i>Record Machine Session</span>
+                    </div>
+
+                    <!-- Business Rule Warning Alert Banner -->
+                    <div id="usage-business-rule-alert" class="alert alert-danger py-2 small d-none mb-3" role="alert">
+                    </div>
+
+                    <form id="form-log-usage">
+                        <div class="mb-3">
+                            <label class="form-label">Member *</label>
+                            <select id="usage-member" class="form-select" required>
+                                <option value="">Loading members...</option>
+                            </select>
+                            <small class="text-muted d-block mt-1">
+                                <i class="bi bi-shield-exclamation text-warning me-1"></i>Enforced rule: Member must have a 'Completed' induction.
+                            </small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Equipment Station *</label>
+                            <select id="usage-equipment" class="form-select" required>
+                                <option value="">Loading equipment...</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Session Date</label>
+                            <input type="date" id="usage-date" class="form-control">
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Start Time *</label>
+                                <input type="time" id="usage-start-time" class="form-control" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">End Time *</label>
+                                <input type="time" id="usage-end-time" class="form-control" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-jklu w-100">
+                            <i class="bi bi-check2-circle me-1"></i> Authorize & Log Usage
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Derived Usage Ledger -->
+            <div class="col-lg-8">
+                <div class="jklu-card overflow-hidden h-100">
+                    <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center">
+                        <h6 class="fw-bold mb-0 text-white"><i class="bi bi-journal-check me-2"></i>Recent Usage Logs (View-Powered)</h6>
+                        <span class="badge bg-dark border border-secondary text-info">Derived View: v_equipment_usage_duration</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark-custom align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Equipment</th>
+                                    <th>Member</th>
+                                    <th>Session Time</th>
+                                    <th>Duration</th>
+                                    <th>Location</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usage-tbody">
+                                <tr><td colspan="6" class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Loading usage history...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/equipment.js"></script>
+</body>
+</html>

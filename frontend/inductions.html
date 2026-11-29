@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JKLU Gym - Member Safety Inductions</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="navbar-placeholder"></div>
+
+    <main class="container-fluid px-4 py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div>
+                <h3 class="fw-bold mb-1 text-white"><i class="bi bi-shield-check text-danger me-2"></i>Safety Orientation & Inductions</h3>
+                <p class="text-muted mb-0 small">Mandatory coaching sessions. Campus safety policy dictates members must complete induction before operating any gym machinery.</p>
+            </div>
+            <button class="btn btn-outline-secondary btn-sm" onclick="loadInductions()">
+                <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+            </button>
+        </div>
+
+        <!-- Filter Card -->
+        <div class="jklu-card p-3 mb-4">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+                        <input type="text" id="search-induction" class="form-control" placeholder="Search by member name, enrollment, or coach...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select id="filter-induction-status" class="form-select">
+                        <option value="">All Statuses</option>
+                        <option value="Scheduled">Scheduled</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Missed">Missed</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inductions Table -->
+        <div class="jklu-card overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-dark-custom align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 80px;">ID</th>
+                            <th>Date</th>
+                            <th>Member</th>
+                            <th>Assigned Coach</th>
+                            <th>Status</th>
+                            <th>Equipment Clearance</th>
+                            <th class="text-end" style="width: 140px;">Mark Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inductions-tbody">
+                        <tr><td colspan="7" class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Loading inductions...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/inductions.js"></script>
+</body>
+</html>

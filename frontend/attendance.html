@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JKLU Gym - Attendance & Check-In Desk</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="navbar-placeholder"></div>
+
+    <main class="container-fluid px-4 py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div>
+                <h3 class="fw-bold mb-1 text-white"><i class="bi bi-calendar-check text-danger me-2"></i>Gym Front Desk & Daily Attendance</h3>
+                <p class="text-muted mb-0 small">Log check-ins and check-outs for facility visitors. Enforces Check_Out_Time &gt; Check_In_Time constraints.</p>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small">Date:</span>
+                    <input type="date" id="att-date-picker" class="form-control form-control-sm" style="width: 160px;">
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Check-in Bar & Live Occupancy -->
+        <div class="row g-3 mb-4">
+            <div class="col-lg-8">
+                <div class="jklu-card p-3">
+                    <div class="card-title-head">
+                        <span><i class="bi bi-qr-code-scan text-danger me-2"></i>Instant Member Check-In</span>
+                    </div>
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-9">
+                            <select id="checkin-member-select" class="form-select">
+                                <option value="">Loading Active Members...</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button id="btn-checkin" class="btn btn-jklu w-100">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> Check In
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-2 col-6">
+                <div class="jklu-card p-3 text-center">
+                    <div class="kpi-label">Total Visits</div>
+                    <div class="kpi-value text-white" id="stat-total-today">0</div>
+                </div>
+            </div>
+            <div class="col-lg-2 col-6">
+                <div class="jklu-card p-3 text-center" style="border-left: 4px solid var(--accent-emerald);">
+                    <div class="kpi-label">Currently In Gym</div>
+                    <div class="kpi-value text-success" id="stat-in-gym">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Logs Table -->
+        <div class="jklu-card overflow-hidden">
+            <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-white"><i class="bi bi-list-check me-2"></i>Daily Check-In & Check-Out Ledger</h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-dark-custom align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 80px;">Log ID</th>
+                            <th>Member</th>
+                            <th>Check-In Time</th>
+                            <th>Check-Out Time</th>
+                            <th>Status</th>
+                            <th class="text-end" style="width: 140px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendance-tbody">
+                        <tr><td colspan="6" class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Loading attendance records...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/attendance.js"></script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JKLU Gym - Equipment Maintenance & Weak Entity Ledger</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="navbar-placeholder"></div>
+
+    <main class="container-fluid px-4 py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div>
+                <h3 class="fw-bold mb-1 text-white"><i class="bi bi-tools text-danger me-2"></i>Equipment Maintenance Ledger</h3>
+                <p class="text-muted mb-0 small">Weak entity management with identifying relationship to <code>EQUIPMENT</code>. Primary key is composite <code>(Equipment_ID, Maintenance_ID)</code> with auto-numbered partial key.</p>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <!-- Add Maintenance Record Form -->
+            <div class="col-lg-4">
+                <div class="jklu-card p-3 h-100">
+                    <div class="card-title-head">
+                        <span><i class="bi bi-wrench me-2 text-danger"></i>Log Service / Repair</span>
+                    </div>
+                    <form id="form-add-maintenance">
+                        <div class="mb-3">
+                            <label class="form-label">Equipment Unit *</label>
+                            <select id="maint-equipment" class="form-select" required>
+                                <option value="">Loading equipment...</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Performing Staff *</label>
+                            <select id="maint-staff" class="form-select" required>
+                                <option value="">Loading staff members...</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Service Type / Task *</label>
+                            <input type="text" id="maint-type" class="form-control" placeholder="e.g. Belt Calibration & Motor Greasing" required>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Maintenance Date</label>
+                                <input type="date" id="maint-date" class="form-control">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Update Status</label>
+                                <select id="maint-condition" class="form-select">
+                                    <option value="Operational" selected>Operational</option>
+                                    <option value="Needs Service">Needs Service</option>
+                                    <option value="Under Maintenance">Under Maintenance</option>
+                                    <option value="Decommissioned">Decommissioned</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Technician Notes / Parts Replaced</label>
+                            <textarea id="maint-notes" class="form-control" rows="3" placeholder="Inspected tension screws, adjusted alignment..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-jklu w-100">
+                            <i class="bi bi-plus-circle me-1"></i> Submit Maintenance Record
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Maintenance History Table -->
+            <div class="col-lg-8">
+                <div class="jklu-card overflow-hidden h-100">
+                    <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h6 class="fw-bold mb-0 text-white"><i class="bi bi-clock-history me-2"></i>Composite Key Maintenance Ledger</h6>
+                        <div class="d-flex align-items-center gap-2">
+                            <select id="filter-equipment" class="form-select form-select-sm" style="max-width: 200px;">
+                                <option value="">All Equipment</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark-custom align-middle">
+                            <thead>
+                                <tr>
+                                    <th>PK (Eq - Maint ID)</th>
+                                    <th>Date</th>
+                                    <th>Equipment</th>
+                                    <th>Type</th>
+                                    <th>Performed By</th>
+                                    <th>Condition</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="maintenance-tbody">
+                                <tr><td colspan="7" class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Loading records...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/maintenance.js"></script>
+</body>
+</html>
